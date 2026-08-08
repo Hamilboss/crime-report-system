@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../config/database.php';
+
+const NCRMS_MAX_EVIDENCE_BYTES = 10485760;
+function report_reference(PDO $pdo): string { for ($i=0; $i<5; $i++) { $ref='NCRMS-'.date('Y').'-'.strtoupper(bin2hex(random_bytes(4))); $s=$pdo->prepare('SELECT id FROM reports WHERE reference_number=?'); $s->execute([$ref]); if (!$s->fetch()) return $ref; } throw new RuntimeException('Could not allocate reference.'); }
+function report_categories(PDO $pdo): array { $stmt=$pdo->prepare('SELECT id,name FROM crime_categories WHERE is_active=? ORDER BY name'); $stmt->execute([1]); return $stmt->fetchAll(); }
+function report_files(array $files): array { $max=(int)(getenv('NCRMS_MAX_EVIDENCE_BYTES') ?: NCRMS_MAX_EVIDENCE_BYTES); $allowed=['jpg'=>['image/jpeg'],'jpeg'=>['image/jpeg'],'png'=>['image/png'],'pdf'=>['application/pdf'],'mp4'=>['video/mp4']]; $valid=[]; $finfo=new finfo(FILEINFO_MIME_TYPE); foreach (($files['name'] ?? []) as $i=>$name) { if (($files['error'][$i] ?? UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_NO_FILE) continue; if (($files['error'][$i] ?? 0)!==UPLOAD_ERR_OK) throw new RuntimeException('One evidence file could not be uploaded.'); $size=(int)$files['size'][$i]; $ext=strtolower(pathinfo((string)$name,PATHINFO_EXTENSION)); $tmp=$files['tmp_name'][$i] ?? ''; $mime=is_file($tmp)?$finfo->file($tmp):false; if (!$mime || !isset($allowed[$ext]) || !in_array($mime,$allowed[$ext],true) || $size<1 || $size>$max) throw new RuntimeException('Evidence must be JPG, PNG, PDF, or MP4 and within the size limit.'); $valid[]=['tmp'=>$tmp,'original'=>basename((string)$name),'ext'=>$ext,'mime'=>$mime,'size'=>$size]; } return $valid; }

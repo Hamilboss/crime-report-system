@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1); require_once __DIR__.'/../config/database.php';
+function assigned_case(PDO $pdo,int $reportId,int $officerId): ?array {$s=$pdo->prepare('SELECT r.*,c.name category,a.id assignment_id,a.assignment_status,a.assigned_at FROM reports r JOIN report_assignments a ON a.report_id=r.id JOIN crime_categories c ON c.id=r.category_id WHERE r.id=? AND a.officer_id=? AND a.unassigned_at IS NULL LIMIT 1');$s->execute([$reportId,$officerId]);return $s->fetch()?:null;}
+function officer_case_from_ref(PDO $pdo,string $ref,int $officerId): ?array {$s=$pdo->prepare('SELECT r.*,c.name category,a.id assignment_id,a.assignment_status,a.assigned_at FROM reports r JOIN report_assignments a ON a.report_id=r.id JOIN crime_categories c ON c.id=r.category_id WHERE r.reference_number=? AND a.officer_id=? AND a.unassigned_at IS NULL LIMIT 1');$s->execute([$ref,$officerId]);return $s->fetch()?:null;}
