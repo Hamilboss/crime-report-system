@@ -1,0 +1,1 @@
+document.addEventListener('DOMContentLoaded',()=>{const c=document.getElementById('categoriesChart');if(c&&window.Chart)new Chart(c,{type:'bar',data:{labels:JSON.parse(c.dataset.labels),datasets:[{label:'Reports',data:JSON.parse(c.dataset.values),backgroundColor:'#0d6efd'}]},options:{responsive:true}});});
